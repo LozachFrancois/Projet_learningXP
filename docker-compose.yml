@@ -1,0 +1,78 @@
+services:
+  trainwise:
+    build: .
+    container_name: trainwise
+
+    expose:
+      - "5000"
+
+    env_file:
+      - .env
+
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+
+    read_only: true
+
+    tmpfs:
+      - /tmp
+      - /var/tmp
+
+    cap_drop:
+      - ALL
+
+    mem_limit: 512m
+    cpus: "1.0"
+
+    environment:
+      - PYTHONUNBUFFERED=1
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5000/ > /dev/null 2>&1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+    networks:
+      - backend
+
+
+  nginx:
+    image: nginx:stable-alpine
+    container_name: nginx_proxy
+
+    ports:
+      - "80:80"
+      - "443:443"
+
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+
+    tmpfs:
+      - /tmp
+      - /var/run
+      - /var/cache/nginx
+      - /var/cache/nginx/client_temp
+      - /var/cache/nginx/proxy_temp
+      - /var/cache/nginx/fastcgi_temp
+      - /var/cache/nginx/uwsgi_temp
+      - /var/cache/nginx/scgi_temp
+
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./certs:/etc/nginx/certs:ro
+
+    depends_on:
+      trainwise:
+        condition: service_healthy
+
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge

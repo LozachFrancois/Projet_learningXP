@@ -1,0 +1,6 @@
+flask
+markupsafe
+requests
+python-dotenv
+gunicorn
+flask-limiter

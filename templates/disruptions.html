@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrainWise — Trafic en temps réel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [data-theme="dark"] {
+      --bg: #0d0d2b; --surface: #14142e; --surface2: #1a1a3e;
+      --accent: #e2001a; --text: #f0f0f0; --text2: #8090b0;
+      --border: rgba(226,0,26,0.2); --border-dim: rgba(255,255,255,0.07);
+    }
+    [data-theme="light"] {
+      --bg: #f2f2f5; --surface: #ffffff; --surface2: #ebebf0;
+      --accent: #e2001a; --text: #1a1a3e; --text2: #6b7280;
+      --border: rgba(226,0,26,0.25); --border-dim: rgba(0,0,0,0.08);
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.3s; }
+    .sncf-topbar { height: 4px; background: var(--accent); }
+
+    header {
+      padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border-dim); background: var(--surface);
+    }
+    .header-left { display: flex; align-items: center; gap: 0.75rem; }
+    .logo { font-family: 'DM Serif Display', serif; font-size: 1.3rem; color: var(--text); text-decoration: none; }
+    .logo span { color: var(--accent); }
+    .header-right { display: flex; gap: 0.6rem; align-items: center; }
+    .back-btn {
+      background: rgba(226,0,26,0.08); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.4rem 1rem;
+      color: var(--accent); text-decoration: none; font-size: 0.82rem;
+      font-weight: 500; transition: all 0.2s;
+    }
+    .back-btn:hover { background: rgba(226,0,26,0.18); }
+    .theme-btn {
+      background: var(--surface2); border: 1px solid var(--border-dim);
+      border-radius: 20px; padding: 0.35rem 0.85rem;
+      cursor: pointer; font-size: 0.8rem; color: var(--text2);
+      font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+    }
+
+    main { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 5rem; }
+
+    .page-title {
+      font-family: 'DM Serif Display', serif; font-size: 2rem;
+      margin-bottom: 0.4rem; color: var(--text);
+    }
+    .page-title span { color: var(--accent); }
+    .live-strip { display: flex; align-items: center; gap: 0.6rem; font-size: 0.78rem; color: var(--text2); margin-bottom: 2rem; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #2aad6e; box-shadow: 0 0 6px #2aad6e; animation: pulse 2s infinite; flex-shrink: 0; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* Section lignes */
+    .lines-section { background: var(--surface); border: 1px solid var(--border-dim); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .section-label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; font-weight: 600; color: var(--text2); margin-bottom: 1.25rem; letter-spacing: 0.05em; text-transform: uppercase; }
+
+    /* Grille de badges */
+    .lines-grid { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+    /* Badge ligne */
+    .line-badge-btn {
+      position: relative; width: 52px; height: 52px;
+      border-radius: 14px; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1.1rem; color: white;
+      font-family: 'DM Sans', sans-serif;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .line-badge-btn:hover { transform: scale(1.1); box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+    .line-badge-btn.active { transform: scale(1.1); outline: 3px solid white; }
+
+    /* Indicateur alerte */
+    .alert-dot {
+      position: absolute; top: -4px; right: -4px;
+      width: 16px; height: 16px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.55rem; font-weight: 900; border: 2px solid var(--bg);
+    }
+    .alert-dot.blocking { background: #e2001a; color: white; }
+    .alert-dot.delays   { background: #f0a500; color: white; }
+    .alert-dot.ok       { background: #2aad6e; color: white; }
+
+    /* Panneau détail */
+    .detail-panel {
+      background: var(--surface); border: 1px solid var(--border-dim);
+      border-radius: 16px; overflow: hidden;
+      transition: all 0.3s ease;
+    }
+    .detail-panel.hidden { display: none; }
+
+    .detail-header {
+      padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 1rem;
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .detail-line-badge {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1.2rem; color: white; flex-shrink: 0;
+    }
+    .detail-line-name { font-family: 'DM Serif Display', serif; font-size: 1.3rem; }
+    .detail-line-sub { font-size: 0.78rem; color: var(--text2); margin-top: 2px; }
+
+    .detail-status-bar {
+      padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 0.6rem;
+      font-size: 0.82rem; font-weight: 500;
+    }
+    .status-ok { color: #2aad6e; }
+    .status-warn { color: #f0a500; }
+    .status-block { color: #ff6b5a; }
+
+    .disruptions-list { padding: 0 1.5rem 1.5rem; }
+    .dis-item {
+      background: var(--surface2); border: 1px solid var(--border-dim);
+      border-radius: 10px; margin-bottom: 0.6rem; overflow: hidden;
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .dis-item:hover { border-color: rgba(226,0,26,0.3); }
+    .dis-item.open { border-color: var(--accent); }
+    .dis-item-header { padding: 0.85rem 1rem; display: flex; align-items: center; gap: 0.75rem; }
+    .dis-sev {
+      font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 0.15rem 0.45rem; border-radius: 4px; flex-shrink: 0;
+    }
+    .sev-blocking { background: rgba(226,0,26,0.15); color: #ff6b5a; border: 1px solid rgba(226,0,26,0.3); }
+    .sev-delays { background: rgba(240,165,0,0.15); color: #f0a500; border: 1px solid rgba(240,165,0,0.3); }
+    .sev-info { background: rgba(42,173,110,0.12); color: #4ecda4; border: 1px solid rgba(42,173,110,0.25); }
+    .dis-item-title { font-size: 0.88rem; font-weight: 500; flex: 1; color: var(--text); }
+    .dis-item-chevron { font-size: 0.75rem; color: var(--text2); transition: transform 0.25s; flex-shrink: 0; }
+    .dis-item.open .dis-item-chevron { transform: rotate(180deg); color: var(--accent); }
+    .dis-item-body { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+    .dis-item.open .dis-item-body { max-height: 300px; }
+    .dis-item-msg { padding: 0 1rem 1rem; font-size: 0.82rem; color: var(--text2); line-height: 1.6; border-top: 1px solid var(--border-dim); padding-top: 0.75rem; }
+
+    .no-dis { padding: 1.5rem; text-align: center; color: var(--text2); font-size: 0.88rem; }
+
+    footer { position: fixed; bottom: 0; left: 0; right: 0; text-align: center; padding: 0.35rem; font-size: 0.6rem; color: var(--text2); background: var(--surface); border-top: 1px solid var(--border-dim); z-index: 50; user-select: none; pointer-events: none; }
+
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    .detail-panel { animation: fadeIn 0.25s ease; }
+  </style>
+</head>
+<body>
+  <div class="sncf-topbar"></div>
+  <header>
+    <div class="header-left">
+      <img id="sncfLogo" src="/static/sncf-logo.png" height="28" alt="SNCF" style="flex-shrink:0;object-fit:contain;">
+      <a href="/" class="logo">Train<span>Wise</span></a>
+    </div>
+    <div class="header-right">
+      <a href="/" id="backBtn" class="back-btn">← Retour aux trajets</a>
+      <button class="theme-btn" id="themeBtn">☀️ Thème clair</button>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="page-title">Trafic <span>en temps réel</span></h1>
+    <div class="live-strip">
+      <div class="live-dot"></div>
+      <span id="lastUpdate">Chargement…</span>
+      <span>·</span>
+      <span id="refreshInfo">Actualisation dans 3:00</span>
+    </div>
+
+    <!-- RER -->
+    <div class="lines-section">
+      <div class="section-label">🚆 RER / Transilien</div>
+      <div class="lines-grid" id="grid-rer"></div>
+    </div>
+
+    <!-- Grandes lignes -->
+    <div class="lines-section">
+      <div class="section-label">🚄 Grandes lignes</div>
+      <div class="lines-grid" id="grid-tgv"></div>
+    </div>
+
+    <!-- Détail -->
+    <div class="detail-panel hidden" id="detailPanel"></div>
+  </main>
+
+  <footer id="credits"></footer>
+
+  <script>
+    // Theme
+    const html = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    const sncfLogo = document.getElementById('sncfLogo');
+    let isDark = localStorage.getItem('theme') !== 'light';
+    function applyTheme() {
+      html.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      themeBtn.textContent = isDark ? '☀️ Thème clair' : '🌙 Thème sombre';
+      sncfLogo.src = isDark ? '/static/sncf-logo-dark.png' : '/static/sncf-logo.png';
+    }
+    applyTheme();
+    themeBtn.addEventListener('click', () => { isDark = !isDark; localStorage.setItem('theme', isDark ? 'dark' : 'light'); applyTheme(); });
+    document.getElementById('credits').textContent = "© 2026 TrainWise \u00b7 Maxime MATHIEU / Dat-Sam NGUYEN / Fran\u00e7ois LOZACH \u00b7 EFREI Paris";
+
+    // Définition des lignes
+    const LINES = {
+      rer: [
+        { id:"A", label:"A", color:"#e2001a", name:"RER A" },
+        { id:"B", label:"B", color:"#4e81bd", name:"RER B" },
+        { id:"C", label:"C", color:"#f5c300", name:"RER C", textDark:true },
+        { id:"D", label:"D", color:"#008b5e", name:"RER D" },
+        { id:"E", label:"E", color:"#c3559f", name:"RER E" },
+        { id:"H", label:"H", color:"#7b6b97", name:"Transilien H" },
+        { id:"J", label:"J", color:"#c9a850", name:"Transilien J", textDark:true },
+        { id:"K", label:"K", color:"#8a5c1e", name:"Transilien K" },
+        { id:"L", label:"L", color:"#7b3f98", name:"Transilien L" },
+        { id:"N", label:"N", color:"#004e97", name:"Transilien N" },
+        { id:"P", label:"P", color:"#f08220", name:"Transilien P" },
+        { id:"R", label:"R", color:"#de5585", name:"Transilien R" },
+        { id:"U", label:"U", color:"#b0459a", name:"Transilien U" },
+        { id:"V", label:"V", color:"#6ebd45", name:"Transilien V", textDark:true },
+      ],
+      tgv: [
+        { id:"TGV", label:"TGV", color:"#e2001a", name:"TGV INOUI" },
+        { id:"OUIGO", label:"OUI", color:"#e2006a", name:"OUIGO" },
+        { id:"IC", label:"IC", color:"#1e4598", name:"Intercités" },
+        { id:"TER", label:"TER", color:"#0d7c3d", name:"TER" },
+        { id:"LYRIA", label:"LY", color:"#c0001a", name:"Lyria" },
+        { id:"EUROSTAR", label:"ES", color:"#052b5a", name:"Eurostar" },
+      ]
+    };
+
+    let allDisruptions = [];
+    let activeLineId = null;
+
+    // Construire les grilles
+    function buildGrids() {
+      for (const [section, lines] of Object.entries(LINES)) {
+        const grid = document.getElementById(`grid-${section}`);
+        grid.innerHTML = lines.map(l => `
+          <button class="line-badge-btn" id="btn-${l.id}"
+            style="background:${l.color}; color:${l.textDark?'#1a1a2e':'white'};"
+            onclick="showLine('${l.id}')"
+            title="${l.name}">
+            ${l.label}
+            <span class="alert-dot ok" id="dot-${l.id}">✓</span>
+          </button>`).join('');
+      }
+    }
+
+    // Calculer le statut d'une ligne
+    function getLineStatus(lineId) {
+      const related = allDisruptions.filter(d => {
+        const txt = (d.title + ' ' + d.message + ' ' + d.lines).toUpperCase();
+        return txt.includes(lineId.toUpperCase());
+      });
+      if (!related.length) return { level: 'ok', disruptions: [] };
+      const hasBlocking = related.some(d => d.severity === 'blocking');
+      return { level: hasBlocking ? 'blocking' : 'delays', disruptions: related };
+    }
+
+    // Mettre à jour les dots
+    function updateDots() {
+      const allLines = [...LINES.rer, ...LINES.tgv];
+      for (const l of allLines) {
+        const dot = document.getElementById(`dot-${l.id}`);
+        if (!dot) continue;
+        const status = getLineStatus(l.id);
+        dot.className = `alert-dot ${status.level}`;
+        if (status.level === 'ok') dot.textContent = '✓';
+        else if (status.level === 'blocking') dot.textContent = '!';
+        else dot.textContent = '~';
+      }
+    }
+
+    // Afficher le détail d'une ligne
+    function showLine(lineId) {
+      // Toggle
+      if (activeLineId === lineId) {
+        activeLineId = null;
+        document.querySelectorAll('.line-badge-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('detailPanel').classList.add('hidden');
+        return;
+      }
+      activeLineId = lineId;
+      document.querySelectorAll('.line-badge-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`btn-${lineId}`)?.classList.add('active');
+
+      const allLines = [...LINES.rer, ...LINES.tgv];
+      const line = allLines.find(l => l.id === lineId);
+      const status = getLineStatus(lineId);
+      const panel = document.getElementById('detailPanel');
+      panel.classList.remove('hidden');
+
+      const statusHtml = status.level === 'ok'
+        ? '<span class="status-ok">✅ Trafic normal</span>'
+        : status.level === 'blocking'
+        ? `<span class="status-block">🔴 ${status.disruptions.length} perturbation${status.disruptions.length>1?'s':''} bloquante${status.disruptions.length>1?'s':''}</span>`
+        : `<span class="status-warn">🟡 ${status.disruptions.length} retard${status.disruptions.length>1?'s':''} signalé${status.disruptions.length>1?'s':''}</span>`;
+
+      const disHtml = status.disruptions.length === 0
+        ? '<div class="no-dis">✅ Aucune perturbation sur cette ligne</div>'
+        : status.disruptions.map((d, i) => `
+          <div class="dis-item" onclick="toggleDis(this)">
+            <div class="dis-item-header">
+              <span class="dis-sev sev-${d.severity}">${d.severity==='blocking'?'Bloquant':d.severity==='delays'?'Retard':'Info'}</span>
+              <div class="dis-item-title">${d.title}</div>
+              <span class="dis-item-chevron">▼</span>
+            </div>
+            <div class="dis-item-body">
+              <div class="dis-item-msg">${d.message || 'Aucun détail disponible.'}</div>
+            </div>
+          </div>`).join('');
+
+      panel.innerHTML = `
+        <div class="detail-header">
+          <div class="detail-line-badge" style="background:${line?.color||'#444466'}; color:${line?.textDark?'#1a1a2e':'white'};">${line?.label||lineId}</div>
+          <div>
+            <div class="detail-line-name">${line?.name||lineId}</div>
+            <div class="detail-line-sub">${status.disruptions.length} perturbation${status.disruptions.length!==1?'s':''} en cours</div>
+          </div>
+        </div>
+        <div class="detail-status-bar">${statusHtml}</div>
+        <div class="disruptions-list">${disHtml}</div>`;
+
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function toggleDis(item) {
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.dis-item.open').forEach(i => i.classList.remove('open'));
+      if (!isOpen) item.classList.add('open');
+    }
+
+    // Chargement perturbations
+    let countdown = 180;
+
+    async function loadDisruptions() {
+      try {
+        const r = await fetch('/api/disruptions');
+        const data = await r.json();
+        allDisruptions = data.disruptions || [];
+        document.getElementById('lastUpdate').textContent =
+          `Mis à jour à ${new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})}`;
+        updateDots();
+        if (activeLineId) showLine(activeLineId);
+      } catch(e) {
+        document.getElementById('lastUpdate').textContent = 'Erreur de chargement';
+      }
+      countdown = 180;
+    }
+
+    function updateCountdown() {
+      countdown--;
+      const m = Math.floor(countdown/60), s = countdown % 60;
+      document.getElementById('refreshInfo').textContent = `Actualisation dans ${m}:${String(s).padStart(2,'0')}`;
+      if (countdown <= 0) loadDisruptions();
+    }
+
+    buildGrids();
+    loadDisruptions();
+    setInterval(updateCountdown, 1000);
+  </script>
+</body>
+</html>

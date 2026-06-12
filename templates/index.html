@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrainWise</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+<style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sncf-red: #e2001a;
+      --sncf-red-dark: #b5001a;
+      --sncf-silver: #c8c8c8;
+    }
+
+    /* DARK : bleu nuit SNCF */
+    [data-theme="dark"] {
+      --bg: #0d0d2b;
+      --bg2: #12123a;
+      --surface: #1a1a4e;
+      --surface2: #1e1e58;
+      --accent: #e2001a;
+      --accent-hover: #ff1a30;
+      --text: #f0f0f0;
+      --text2: #a0a8c0;
+      --border: rgba(226,0,26,0.25);
+      --border-dim: rgba(255,255,255,0.08);
+      --stripe: rgba(255,255,255,0.03);
+    }
+
+    /* LIGHT : blanc OUI.sncf */
+    [data-theme="light"] {
+      --bg: #f5f5f5;
+      --bg2: #ebebeb;
+      --surface: #ffffff;
+      --surface2: #f0f0f0;
+      --accent: #e2001a;
+      --accent-hover: #b5001a;
+      --text: #1a1a3e;
+      --text2: #6b7280;
+      --border: rgba(226,0,26,0.3);
+      --border-dim: rgba(0,0,0,0.09);
+      --stripe: transparent;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* Fond sombre : bandes diagonales subtiles style rail */
+    [data-theme="dark"] body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(
+        120deg,
+        transparent 0px, transparent 60px,
+        var(--stripe) 60px, var(--stripe) 61px
+      );
+    }
+
+    /* Bande rouge SNCF en haut */
+    .sncf-topbar {
+      height: 4px;
+      background: var(--accent);
+    }
+
+    header {
+      position: relative; z-index: 10;
+      padding: 1.1rem 2.5rem;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border-dim);
+      background: var(--surface);
+    }
+    .header-left { display: flex; align-items: center; gap: 1rem; }
+    .logo-wrap { display: flex; flex-direction: column; }
+    .logo { font-family: 'DM Serif Display', serif; font-size: 1.5rem; color: var(--text); letter-spacing: -0.01em; }
+    .logo span { color: var(--accent); }
+    .tagline { font-size: 0.65rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text2); margin-top: 1px; }
+
+    /* Logo SNCF stylisé */
+    .sncf-badge {
+      background: var(--accent);
+      color: white; font-weight: 700; font-size: 0.65rem;
+      letter-spacing: 0.08em; padding: 0.2rem 0.5rem;
+      border-radius: 3px; text-transform: uppercase;
+    }
+
+    .theme-btn {
+      background: var(--surface2); border: 1px solid var(--border-dim);
+      border-radius: 20px; padding: 0.38rem 0.9rem;
+      cursor: pointer; font-size: 0.8rem; color: var(--text2);
+      transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+    }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    main {
+      position: relative; z-index: 10;
+      max-width: 880px; width: 100%;
+      margin: 3.5rem auto; padding: 0 1.5rem;
+    }
+
+    .hero { margin-bottom: 2rem; }
+    .hero h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      line-height: 1.1; letter-spacing: -0.02em; color: var(--text);
+    }
+    .hero h1 em { font-style: italic; color: var(--accent); }
+    .hero p { color: var(--text2); margin-top: 0.5rem; font-size: 0.93rem; }
+
+    .search-card {
+      background: var(--surface);
+      border: 1px solid var(--border-dim);
+      border-radius: 16px; padding: 1.75rem;
+      box-shadow: 0 6px 40px rgba(0,0,0,0.18);
+    }
+
+    .station-row {
+      display: flex; align-items: flex-end; gap: 0.75rem; margin-bottom: 1rem;
+    }
+    .station-field { flex: 1; position: relative; }
+    .station-label {
+      font-size: 0.73rem; font-weight: 600;
+      letter-spacing: 0.08em; color: var(--accent);
+      margin-bottom: 0.4rem; display: block; text-transform: uppercase;
+    }
+    .station-input-wrap { position: relative; }
+    .station-input {
+      width: 100%; background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 0.88rem 2.4rem 0.88rem 1rem;
+      color: var(--text); font-family: 'DM Sans', sans-serif;
+      font-size: 0.93rem; outline: none; transition: border-color 0.2s, background 0.3s;
+    }
+    .station-input:focus { border-color: var(--accent); }
+    .station-input::placeholder { color: var(--text2); }
+    .clear-btn {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--text2); cursor: pointer;
+      font-size: 0.85rem; padding: 4px; display: none; line-height: 1;
+    }
+    .clear-btn:hover { color: var(--accent); }
+    .clear-btn.visible { display: block; }
+
+    .swap-btn {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: var(--accent); border: none; color: white;
+      font-size: 1.1rem; cursor: pointer; display: flex;
+      align-items: center; justify-content: center;
+      flex-shrink: 0; margin-bottom: 2px; transition: all 0.25s;
+    }
+    .swap-btn:hover { background: var(--accent-hover); transform: rotate(180deg); }
+
+    .autocomplete-list {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; z-index: 100;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.3); display: none;
+    }
+    .autocomplete-list.open { display: block; }
+    .autocomplete-item {
+      padding: 0.68rem 1rem; cursor: pointer; font-size: 0.875rem;
+      display: flex; align-items: center; gap: 0.6rem;
+      transition: background 0.15s; color: var(--text);
+    }
+    .autocomplete-item:hover, .autocomplete-item.active { background: rgba(226,0,26,0.1); }
+    .ac-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+    .bottom-row {
+      background: var(--surface2); border-radius: 12px;
+      padding: 1rem 1.25rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+    }
+    .mode-toggle {
+      display: flex; background: var(--bg); border-radius: 8px; padding: 3px; gap: 3px; flex-shrink: 0;
+    }
+    .mode-btn {
+      padding: 0.48rem 1rem; border-radius: 6px; border: none;
+      font-family: 'DM Sans', sans-serif; font-size: 0.84rem; font-weight: 500;
+      cursor: pointer; transition: all 0.2s; color: var(--text2); background: transparent;
+    }
+    .mode-btn.active { background: var(--accent); color: white; font-weight: 600; }
+    .mode-btn:not(.active):hover { color: var(--accent); }
+
+    .datetime-group { display: flex; gap: 0.6rem; flex: 1; min-width: 260px; }
+    .dt-field { flex: 1; }
+    .dt-label { font-size: 0.64rem; color: var(--text2); letter-spacing: 0.06em; margin-bottom: 0.28rem; display: block; }
+    .dt-input-wrap { position: relative; }
+    .dt-icon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 0.83rem; pointer-events: none; opacity: 0.45; }
+    .dt-input {
+      width: 100%; background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 8px; padding: 0.58rem 0.6rem 0.58rem 2rem;
+      color: var(--text); font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem; outline: none; transition: border-color 0.2s; -webkit-appearance: none;
+    }
+    .dt-input:focus { border-color: var(--accent); }
+    .dt-input::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+    select.dt-input { cursor: pointer; }
+    select.dt-input option { background: var(--surface2); color: var(--text); }
+
+    .access-toggle { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
+    .access-label { font-size: 0.73rem; color: var(--text2); white-space: nowrap; }
+    .toggle-sw {
+      width: 34px; height: 18px; background: var(--text2);
+      border-radius: 9px; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0;
+    }
+    .toggle-sw.on { background: var(--accent); }
+    .toggle-sw::after {
+      content: ''; position: absolute; width: 12px; height: 12px; border-radius: 50%;
+      background: white; top: 3px; left: 3px; transition: left 0.2s;
+    }
+    .toggle-sw.on::after { left: 19px; }
+
+    .search-btn {
+      padding: 0.65rem 1.5rem; background: var(--accent); border: none;
+      border-radius: 10px; color: white; font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      flex-shrink: 0; transition: all 0.2s;
+    }
+    .search-btn:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(226,0,26,0.35); }
+
+    .loading-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(10,10,30,0.88); backdrop-filter: blur(8px);
+      z-index: 200; align-items: center; justify-content: center; flex-direction: column; gap: 1rem;
+    }
+    .loading-overlay.active { display: flex; }
+    .train-loader { font-size: 2.5rem; animation: trainMove 0.8s ease-in-out infinite alternate; }
+    @keyframes trainMove { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
+    .loading-text { font-family: 'DM Serif Display', serif; font-size: 1.1rem; color: var(--accent); }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    .hero { animation: fadeUp 0.5s ease both; }
+    .search-card { animation: fadeUp 0.5s 0.1s ease both; }
+  </style>
+</head>
+<body>
+  <div class="sncf-topbar"></div>
+  <div class="loading-overlay" id="loader">
+    <div class="train-loader">🚄</div>
+    <div class="loading-text">Recherche en cours…</div>
+  </div>
+
+  <header>
+    <div class="header-left">
+      <img id="sncfLogo" src="/static/trainwise_logo_light.png" height="50" alt="SNCF Connect" style="flex-shrink:0; object-fit:contain;">
+      <div class="logo-wrap">
+        <div class="logo">Train<span>Wise</span></div>
+        <div class="tagline">Voyagez malin · Voyagez vert</div>
+      </div>
+    </div>
+    <button class="theme-btn" id="themeBtn">☀️ Thème clair</button>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1>Trouvez le trajet <em>idéal</em> en train.</h1>
+      <p>Créneaux optimaux · Temps réel · Empreinte carbone incluse</p>
+    </div>
+
+    <div class="search-card">
+      <form action="/search" method="get" id="searchForm">
+        <div class="station-row">
+          <div class="station-field">
+            <span class="station-label">Départ</span>
+            <div class="station-input-wrap">
+              <input type="text" class="station-input" id="fromInput" name="from" placeholder="Ex : Paris Gare du Nord" autocomplete="off">
+              <input type="hidden" name="from_id" id="fromId">
+              <button type="button" class="clear-btn" id="fromClear">✕</button>
+              <div class="autocomplete-list" id="fromList"></div>
+            </div>
+          </div>
+          <button type="button" class="swap-btn" id="swapBtn">⇄</button>
+          <div class="station-field">
+            <span class="station-label">Arrivée</span>
+            <div class="station-input-wrap">
+              <input type="text" class="station-input" id="toInput" name="to" placeholder="Ex : Marseille Saint-Charles" autocomplete="off">
+              <input type="hidden" name="to_id" id="toId">
+              <button type="button" class="clear-btn" id="toClear">✕</button>
+              <div class="autocomplete-list" id="toList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-row">
+          <div class="mode-toggle">
+            <button type="button" class="mode-btn active" id="modePartir">Partir</button>
+            <button type="button" class="mode-btn" id="modeArriver">Arriver</button>
+          </div>
+          <input type="hidden" name="mode" id="modeInput" value="depart">
+
+          <div class="datetime-group">
+            <div class="dt-field">
+              <span class="dt-label" id="dateLabel">Le (jj/mm/aaaa)</span>
+              <div class="dt-input-wrap">
+                <span class="dt-icon">📅</span>
+                <input type="date" class="dt-input" id="datePicker">
+                <input type="hidden" name="date" id="dateHidden">
+              </div>
+            </div>
+            <div class="dt-field">
+              <span class="dt-label" id="timeLabel">À (hh:mm)</span>
+              <div class="dt-input-wrap">
+                <span class="dt-icon">🕐</span>
+                <select class="dt-input" id="timePicker"></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="access-toggle">
+            <span>♿</span>
+            <span class="access-label">Accessible</span>
+            <div class="toggle-sw" id="accessToggle"></div>
+            <input type="hidden" name="accessible" id="accessInput" value="0">
+          </div>
+
+          <button type="submit" class="search-btn">Rechercher</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const html = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    const sncfLogo = document.getElementById('sncfLogo');
+    let isDark = localStorage.getItem('theme') !== 'light';
+    function applyTheme() {
+      html.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      themeBtn.textContent = isDark ? '☀️ Thème clair' : '🌙 Thème sombre';
+      sncfLogo.src = isDark ? '/static/trainwise_logo_dark.png' : '/static/trainwise_logo_light.png';
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    }
+    applyTheme();
+    themeBtn.addEventListener('click', () => { isDark = !isDark; applyTheme(); });
+
+    // Time picker : toutes les 5 min
+    const tp = document.getElementById('timePicker');
+    const now = new Date();
+    let selected = false;
+    for (let h = 5; h <= 23; h++) {
+      for (let m = 0; m < 60; m += 5) {
+        const hh = String(h).padStart(2,'0'), mm = String(m).padStart(2,'0');
+        const opt = document.createElement('option');
+        opt.value = `${hh}${mm}00`; opt.textContent = `${hh}:${mm}`;
+        if (!selected && (h > now.getHours() || (h === now.getHours() && m >= Math.ceil(now.getMinutes()/5)*5))) {
+          opt.selected = true; selected = true;
+        }
+        tp.appendChild(opt);
+      }
+    }
+
+    const datePicker = document.getElementById('datePicker');
+
+    // Date du jour
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+
+    const todayStr = `${yyyy}-${mm}-${dd}`;
+
+    // Valeur par défaut = aujourd’hui
+    datePicker.value = todayStr;
+
+    // 🚫 interdit les dates passées (GRISÉES automatiquement)
+    datePicker.min = todayStr;
+
+    // 🚫 Bloquer saisie manuelle de la date
+    datePicker.addEventListener('keydown', (e) => {
+      e.preventDefault();
+      alert("⚠️ Modification manuelle de la date désactivée.");
+    });
+
+    // Mode
+    document.getElementById('modePartir').addEventListener('click', () => {
+      document.getElementById('modePartir').classList.add('active');
+      document.getElementById('modeArriver').classList.remove('active');
+      document.getElementById('modeInput').value = 'depart';
+      document.getElementById('timeLabel').textContent = 'À (hh:mm)';
+    });
+    document.getElementById('modeArriver').addEventListener('click', () => {
+      document.getElementById('modeArriver').classList.add('active');
+      document.getElementById('modePartir').classList.remove('active');
+      document.getElementById('modeInput').value = 'arrival';
+      document.getElementById('timeLabel').textContent = 'Avant (hh:mm)';
+    });
+
+    // Accessibility
+    let accessible = false;
+    document.getElementById('accessToggle').addEventListener('click', () => {
+      accessible = !accessible;
+      document.getElementById('accessToggle').classList.toggle('on', accessible);
+      document.getElementById('accessInput').value = accessible ? '1' : '0';
+    });
+
+    // Swap
+    document.getElementById('swapBtn').addEventListener('click', () => {
+      const fi = document.getElementById('fromInput'), ti = document.getElementById('toInput');
+      const fid = document.getElementById('fromId'), tid = document.getElementById('toId');
+      [fi.value, ti.value] = [ti.value, fi.value];
+      [fid.value, tid.value] = [tid.value, fid.value];
+      toggleClear('fromClear', fi.value); toggleClear('toClear', ti.value);
+    });
+
+    function toggleClear(btnId, val) { document.getElementById(btnId).classList.toggle('visible', val.length > 0); }
+    ['from','to'].forEach(p => {
+      document.getElementById(`${p}Input`).addEventListener('input', e => toggleClear(`${p}Clear`, e.target.value));
+      document.getElementById(`${p}Clear`).addEventListener('click', () => {
+        document.getElementById(`${p}Input`).value = '';
+        document.getElementById(`${p}Id`).value = '';
+        toggleClear(`${p}Clear`, '');
+      });
+    });
+
+    document.getElementById('searchForm').addEventListener('submit', e => {
+
+      const fromValue = document.getElementById('fromInput').value.trim();
+      const toValue   = document.getElementById('toInput').value.trim();
+      const dp        = document.getElementById('datePicker').value;
+
+      // 🚨 Vérification des gares
+      if (!fromValue || !toValue) {
+        e.preventDefault();
+        alert("⚠️ Veuillez renseigner une gare de départ et une gare d'arrivée.");
+        return;
+      }
+
+      // 🚨 Vérification date
+      if (!dp) {
+        e.preventDefault();
+        alert("⚠️ Veuillez choisir une date.");
+        return;
+      }
+
+      // 🚨 Protection date passée
+      const selectedDate = new Date(dp);
+      const today = new Date();
+      today.setHours(0,0,0,0);
+
+      if (selectedDate < today) {
+        e.preventDefault();
+        alert("❌ Impossible de sélectionner une date passée.");
+        return;
+      }
+
+      // Construction du format SNCF
+      document.getElementById('dateHidden').value =
+          dp.replace(/-/g,'') +
+          'T' +
+          document.getElementById('timePicker').value;
+
+      document.getElementById('loader').classList.add('active');
+    });
+
+    function setupAutocomplete(inputId, listId, hiddenId, clearId) {
+      const input = document.getElementById(inputId), list = document.getElementById(listId), hidden = document.getElementById(hiddenId);
+      let timer, activeIdx = -1, items = [];
+      input.addEventListener('input', () => {
+        hidden.value = ''; activeIdx = -1; clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 2) { list.classList.remove('open'); return; }
+        timer = setTimeout(async () => {
+          try { const res = await fetch(`/autocomplete?q=${encodeURIComponent(q)}`); items = await res.json(); } catch { items = []; }
+          list.innerHTML = items.map(it => `<div class="autocomplete-item"><span class="ac-dot"></span>${it.name}</div>`).join('');
+          list.classList.toggle('open', items.length > 0);
+          list.querySelectorAll('.autocomplete-item').forEach((el, i) => {
+            el.addEventListener('mousedown', () => { input.value = items[i].name; hidden.value = items[i].id; list.classList.remove('open'); toggleClear(clearId, input.value); });
+          });
+        }, 250);
+      });
+      input.addEventListener('keydown', e => {
+        const els = list.querySelectorAll('.autocomplete-item');
+        if (e.key==='ArrowDown') activeIdx=Math.min(activeIdx+1,els.length-1);
+        else if (e.key==='ArrowUp') activeIdx=Math.max(activeIdx-1,0);
+        else if (e.key==='Enter'&&activeIdx>=0) { e.preventDefault(); input.value=items[activeIdx].name; hidden.value=items[activeIdx].id; list.classList.remove('open'); toggleClear(clearId,input.value); }
+        else if (e.key==='Escape') list.classList.remove('open');
+        els.forEach((el,i)=>el.classList.toggle('active',i===activeIdx));
+      });
+      document.addEventListener('click', e => { if (!input.contains(e.target)&&!list.contains(e.target)) list.classList.remove('open'); });
+    }
+    setupAutocomplete('fromInput','fromList','fromId','fromClear');
+    setupAutocomplete('toInput','toList','toId','toClear');
+  </script>
+
+  <footer style="
+    position:fixed; bottom:0; left:0; right:0;
+    text-align:center; padding:0.4rem;
+    font-size:0.62rem; letter-spacing:0.06em;
+    color:var(--text2); background:var(--surface);
+    border-top:1px solid var(--border-dim);
+    z-index:50; user-select:none; pointer-events:none;
+  " id="credits"></footer>
+
+  <script>
+    // Crédits chiffrés — ne pas modifier
+    (function(){
+      const d = "© 2026 TrainWise · Maxime MATHIEU / Dat-Sam NGUYEN / François LOZACH";
+      document.getElementById('credits').textContent = d;
+    })();
+  </script>
+</body>
+</html>

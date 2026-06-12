@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrainWise — Résultats</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [data-theme="dark"] {
+      --bg: #0d0d2b; --surface: #14142e; --surface2: #1a1a3e;
+      --accent: #e2001a; --text: #f0f0f0; --text2: #8090b0;
+      --border: rgba(226,0,26,0.2); --border-dim: rgba(255,255,255,0.07);
+      --green: #2aad6e; --gold: #f0a500; --stripe: rgba(255,255,255,0.02);
+    }
+    [data-theme="light"] {
+      --bg: #f2f2f5; --surface: #ffffff; --surface2: #ebebf0;
+      --accent: #e2001a; --text: #1a1a3e; --text2: #6b7280;
+      --border: rgba(226,0,26,0.25); --border-dim: rgba(0,0,0,0.08);
+      --green: #2aad6e; --gold: #f0a500; --stripe: transparent;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.3s, color 0.3s; }
+    [data-theme="dark"] body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(120deg, transparent 0, transparent 60px, var(--stripe) 60px, var(--stripe) 61px);
+    }
+    .sncf-topbar { height: 4px; background: var(--accent); position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
+    header {
+      position: fixed; top: 4px; left: 0; right: 0; z-index: 90;
+      padding: 0.8rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border-dim); background: var(--surface);
+    }
+    .header-left { display: flex; align-items: center; gap: 0.75rem; }
+    .logo { font-family: 'DM Serif Display', serif; font-size: 1.3rem; color: var(--text); text-decoration: none; }
+    .logo span { color: var(--accent); }
+    .header-right { display: flex; gap: 0.6rem; align-items: center; }
+    .back-btn {
+      background: rgba(226,0,26,0.08); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.35rem 0.85rem;
+      color: var(--accent); text-decoration: none; font-size: 0.8rem; transition: all 0.2s;
+    }
+    .back-btn:hover { background: rgba(226,0,26,0.15); }
+    .theme-btn {
+      background: var(--surface2); border: 1px solid var(--border-dim);
+      border-radius: 20px; padding: 0.32rem 0.8rem;
+      cursor: pointer; font-size: 0.78rem; color: var(--text2);
+      font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+    }
+    .theme-btn:hover { color: var(--accent); }
+
+    .page-body {
+      display: grid;
+      grid-template-columns: 260px 1fr 320px;
+      gap: 1rem;
+      padding: 5.5rem 1rem 3rem;
+      min-height: 100vh;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* COLONNE GAUCHE */
+    .col-left { position: sticky; top: 5.5rem; height: calc(100vh - 6rem); display: flex; flex-direction: column; gap: 0.75rem; overflow: hidden; }
+    .panel { background: var(--surface); border: 1px solid var(--border-dim); border-radius: 14px; overflow: hidden; }
+    .panel-header { padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-dim); }
+    .panel-title { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2); }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    .dis-btn {
+      display: block; margin: 1rem; text-align: center;
+      background: var(--accent); color: white;
+      border-radius: 10px; padding: 0.7rem 1rem;
+      font-size: 0.85rem; font-weight: 600;
+      text-decoration: none; transition: all 0.2s;
+    }
+    .dis-btn:hover { background: #c0001a; transform: translateY(-1px); }
+
+    .dis-summary { padding: 0 1rem 1rem; }
+    .dis-summary-title { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2); margin-bottom: 0.6rem; }
+    .dis-summary-row { font-size: 0.8rem; color: var(--text); margin-bottom: 0.3rem; }
+
+    /* COLONNE CENTRE */
+    .col-center { display: flex; flex-direction: column; gap: 0.75rem; }
+    .route-header { margin-bottom: 0.5rem; }
+    .route-meta { font-size: 0.67rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); margin-bottom: 0.3rem; }
+    .route-title { font-family: 'DM Serif Display', serif; font-size: clamp(1.3rem, 2.5vw, 1.9rem); line-height: 1.1; }
+    .route-title .arr { color: var(--accent); }
+    .refresh-bar { display: flex; align-items: center; gap: 0.5rem; font-size: 0.7rem; color: var(--text2); margin-top: 0.3rem; }
+    .refresh-progress { flex: 1; height: 2px; background: var(--border-dim); border-radius: 2px; overflow: hidden; }
+    .refresh-progress-inner { height: 100%; background: var(--accent); border-radius: 2px; transition: width 1s linear; }
+
+    .journey-card {
+      background: var(--surface); border: 1px solid var(--border-dim);
+      border-radius: 12px; padding: 1rem 1.25rem;
+      cursor: pointer; transition: all 0.2s; display: grid;
+      grid-template-columns: auto 1fr auto 1fr auto auto;
+      align-items: center; gap: 0.6rem;
+      animation: fadeUp 0.3s ease both;
+    }
+    .journey-card:hover { border-color: rgba(226,0,26,0.3); transform: translateY(-1px); }
+    .journey-card.selected { border-color: var(--accent); background: rgba(226,0,26,0.05); }
+    .journey-card.best { border-left: 3px solid var(--gold); }
+    .time-big { font-family: 'DM Serif Display', serif; font-size: 1.7rem; line-height: 1; color: var(--text); white-space: nowrap; }
+    .time-sub { font-size: 0.65rem; color: var(--text2); margin-top: 1px; }
+    .route-viz { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 0.3rem; }
+    .route-line { height: 2px; width: 100%; background: linear-gradient(90deg, var(--accent), rgba(226,0,26,0.2)); border-radius: 2px; }
+    .route-dur { font-size: 0.72rem; color: var(--accent); font-weight: 600; white-space: nowrap; }
+    .route-stops { font-size: 0.65rem; color: var(--text2); white-space: nowrap; }
+    .co2-block { text-align: right; }
+    .co2-val { font-size: 1rem; font-weight: 600; color: #4ecda4; }
+    .co2-label { font-size: 0.6rem; color: var(--text2); }
+    .card-badges { display: flex; flex-direction: column; gap: 0.25rem; align-items: flex-end; }
+    .badge { font-size: 0.6rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; padding: 0.15rem 0.45rem; border-radius: 4px; white-space: nowrap; }
+    .badge-best { background: rgba(240,165,0,0.12); color: var(--gold); border: 1px solid rgba(240,165,0,0.3); }
+    .badge-green { background: rgba(42,173,110,0.1); color: #4ecda4; border: 1px solid rgba(42,173,110,0.25); }
+    .badge-ok { background: rgba(42,173,110,0.08); color: #4ecda4; border: 1px solid rgba(42,173,110,0.2); }
+    .badge-warn { background: rgba(226,0,26,0.1); color: #ff6b5a; border: 1px solid rgba(226,0,26,0.25); }
+    .badge-time { background: rgba(100,140,255,0.12); color: #7b9fff; border: 1px solid rgba(100,140,255,0.3); }
+    .badge-fast { background: rgba(255,180,0,0.12); color: #ffb400; border: 1px solid rgba(255,180,0,0.3); }
+    .badge-eco { background: rgba(42,173,110,0.1); color: #4ecda4; border: 1px solid rgba(42,173,110,0.25); }
+    .badge-direct { background: rgba(180,100,255,0.12); color: #c07fff; border: 1px solid rgba(180,100,255,0.3); }
+    .chevron-icon { font-size: 0.75rem; color: var(--text2); transition: transform 0.2s; }
+    .journey-card.selected .chevron-icon { transform: rotate(90deg); color: var(--accent); }
+
+    /* COLONNE DROITE */
+    .col-right { position: sticky; top: 5.5rem; height: calc(100vh - 6rem); display: flex; flex-direction: column; overflow: hidden; }
+    .detail-panel { flex: 1; overflow-y: auto; background: var(--surface); border: 1px solid var(--border-dim); border-radius: 14px; }
+    .detail-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text2); text-align: center; gap: 0.5rem; }
+    .detail-empty .icon { font-size: 2rem; opacity: 0.3; }
+    .detail-empty p { font-size: 0.82rem; }
+
+    .timeline { position: relative; padding-left: 1.5rem; padding-top: 0.5rem; }
+    .timeline::before { content: ''; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 2px; background: linear-gradient(to bottom, var(--accent), rgba(226,0,26,0.1)); }
+    .tl-step { position: relative; padding-bottom: 1rem; }
+    .tl-step:last-child { padding-bottom: 0; }
+    .tl-dot { position: absolute; left: -1.5rem; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface2); border: 2px solid var(--accent); }
+    .tl-dot.transfer { border-color: var(--gold); }
+    .tl-dot.walk { border-color: var(--text2); }
+    .tl-time { font-size: 0.75rem; color: var(--accent); font-weight: 600; }
+    .tl-name { font-size: 0.85rem; font-weight: 500; margin-top: 1px; color: var(--text); }
+    .line-badge { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.35rem; }
+    .line-type { background: white; color: #1a1a2e; border-radius: 5px; padding: 0.15rem 0.4rem; font-size: 0.6rem; font-weight: 800; }
+    .line-pill { display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; width: 20px; height: 20px; font-size: 0.65rem; font-weight: 900; color: white; }
+    .tl-dir { font-size: 0.65rem; color: var(--text2); }
+    .tl-walk { font-size: 0.72rem; color: var(--text2); font-style: italic; }
+    .detail-stats { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-dim); }
+    .dstat { background: var(--surface2); border-radius: 8px; padding: 0.5rem 0.75rem; flex: 1; min-width: 70px; }
+    .dstat-val { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+    .dstat-label { font-size: 0.6rem; color: var(--text2); margin-top: 2px; }
+    .dis-detail-item { background: var(--surface2); border-radius: 8px; padding: 0.75rem; margin-bottom: 0.5rem; border: 1px solid var(--border-dim); }
+    .dis-detail-title { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+    .dis-detail-msg { font-size: 0.72rem; color: var(--text2); margin-top: 0.3rem; line-height: 1.4; }
+
+    .error-card { background: rgba(226,0,26,0.08); border: 1px solid rgba(226,0,26,0.25); border-radius: 14px; padding: 2rem; text-align: center; }
+    footer { position: fixed; bottom: 0; left: 0; right: 0; text-align: center; padding: 0.35rem; font-size: 0.6rem; letter-spacing: 0.06em; color: var(--text2); background: var(--surface); border-top: 1px solid var(--border-dim); z-index: 50; user-select: none; pointer-events: none; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div class="sncf-topbar"></div>
+  <header>
+    <div class="header-left">
+      <img id="sncfLogo" src="/static/sncf-logo.png" height="28" alt="SNCF" style="flex-shrink:0;object-fit:contain;">
+      <a href="/" class="logo">Train<span>Wise</span></a>
+    </div>
+    <div class="header-right">
+      <a href="/" class="back-btn">← Nouvelle recherche</a>
+      <button class="theme-btn" id="themeBtn">☀️ Thème clair</button>
+    </div>
+  </header>
+
+  <div class="page-body">
+
+    <!-- GAUCHE : bouton perturbations + résumé -->
+    <div class="col-left">
+      <div class="panel" style="display:flex;flex-direction:column;">
+        <div class="panel-header">
+          <span class="panel-title">⚠️ Trafic</span>
+          <div class="live-dot"></div>
+        </div>
+        <a href="/disruptions" target="_blank" class="dis-btn">🚨 Voir les perturbations</a>
+        <div class="dis-summary">
+          <div class="dis-summary-title">Résumé en cours</div>
+          <div id="disSummary"><span style="color:var(--text2);font-size:0.78rem;">Chargement…</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTRE : trajets -->
+    <div class="col-center">
+      {% if error %}
+      <div class="error-card">
+        <h2 style="font-family:'DM Serif Display',serif;">Erreur</h2>
+        <p style="color:var(--text2);margin-top:0.5rem;">{{ error }}</p>
+      </div>
+      {% else %}
+      <div class="route-header">
+        <div class="route-meta">Résultats · {{ journeys|length }} trajet{% if journeys|length > 1 %}s{% endif %} trouvé{% if journeys|length > 1 %}s{% endif %}</div>
+        <h1 class="route-title">{{ q_from }} <span class="arr">→</span> {{ q_to }}</h1>
+        <div class="refresh-bar">
+          <span id="refreshCountdown">Actualisation dans 5:00</span>
+          <div class="refresh-progress"><div class="refresh-progress-inner" id="progressBar" style="width:100%"></div></div>
+          <span>🔄</span>
+        </div>
+      </div>
+
+      <div id="journeysList"></div>
+
+      <script>
+        // Données brutes depuis Flask
+        const RAW_JOURNEYS = {{ journeys | tojson }};
+
+        function computeBadges(journeys) {
+          if (!journeys.length) return journeys.map(() => []);
+
+          const minDur  = Math.min(...journeys.map(j => j.duration_min));
+          const minCo2  = Math.min(...journeys.map(j => j.co2_value));
+          const minTr   = Math.min(...journeys.map(j => j.transfers));
+          // "Plus proche de l'heure" = le premier de la liste (déjà trié par l'API)
+          const firstIdx = 0;
+
+          // Calculer les badges par trajet
+          const badgeSets = journeys.map((j, idx) => {
+            const badges = [];
+            if (idx === firstIdx)          badges.push({ label: '🕐 Plus proche', cls: 'badge-time' });
+            if (j.duration_min === minDur) badges.push({ label: '⚡ Plus rapide', cls: 'badge-fast' });
+            if (j.co2_value === minCo2)    badges.push({ label: '🌿 Moins polluant', cls: 'badge-eco' });
+            if (j.transfers === minTr)     badges.push({ label: '🔀 Moins corresp.', cls: 'badge-direct' });
+            if (j.status === 'NO_SERVICE') badges.push({ label: '⚠️ Perturbé', cls: 'badge-warn' });
+            else if (j.status === '')      badges.push({ label: '🟢 RT', cls: 'badge-ok' });
+            return badges;
+          });
+
+          // Trouver le "meilleur global" : celui qui cumule le plus de badges positifs
+          const positiveCls = new Set(['badge-time','badge-fast','badge-eco','badge-direct']);
+          const scores = badgeSets.map(bs => bs.filter(b => positiveCls.has(b.cls)).length);
+          const maxScore = Math.max(...scores);
+          const bestIdx = scores.indexOf(maxScore);
+
+          // Injecter badge "Recommandé" sur le meilleur
+          badgeSets[bestIdx].unshift({ label: '⭐ Recommandé', cls: 'badge-best' });
+
+          return badgeSets;
+        }
+
+        function buildCards(journeys) {
+          const badgeSets = computeBadges(journeys);
+          return journeys.map((j, idx) => {
+            const h = Math.floor(j.duration_min/60), m = j.duration_min%60;
+            const badges = badgeSets[idx].map(b =>
+              `<span class="badge ${b.cls}">${b.label}</span>`
+            ).join('');
+            const isBest = badgeSets[idx].some(b => b.cls === 'badge-best');
+            return `
+              <div class="journey-card${isBest?' best':''}"
+                   data-idx="${idx}" data-journey='${JSON.stringify(j)}'
+                   onclick="selectJourney(this)"
+                   style="animation-delay:${idx*0.05}s">
+                <div>
+                  <div class="time-big">${j.departure.slice(9,11)}:${j.departure.slice(11,13)}</div>
+                  <div class="time-sub">D\u00e9part</div>
+                </div>
+                <div class="route-viz">
+                  <div class="route-dur">${h}h${String(m).padStart(2,'0')}</div>
+                  <div class="route-line"></div>
+                  <div class="route-stops">${j.transfers===0?'Direct':j.transfers+' corresp.'}</div>
+                </div>
+                <div>
+                  <div class="time-big">${j.arrival.slice(9,11)}:${j.arrival.slice(11,13)}</div>
+                  <div class="time-sub">Arriv\u00e9e</div>
+                </div>
+                <div class="co2-block">
+                  <div class="co2-val">${j.co2_value} kg</div>
+                  <div class="co2-label">CO\u2082 \u00b7 ${j.co2_source}</div>
+                </div>
+                <div class="card-badges">${badges}</div>
+                <div class="chevron-icon">\u25b6</div>
+              </div>`;
+          }).join('');
+        }
+
+        document.getElementById('journeysList').innerHTML = buildCards(RAW_JOURNEYS);
+      </script>
+      {% endif %}
+    </div>
+
+    <!-- DROITE : détail -->
+    <div class="col-right">
+      <div class="detail-panel" id="detailPanel">
+        <div class="detail-empty" id="detailEmpty">
+          <div class="icon">🚄</div>
+          <p>Sélectionnez un trajet<br>pour voir le détail</p>
+        </div>
+        <div id="detailContent" style="display:none;padding:1rem;">
+          <div class="panel-header" style="margin:-1rem -1rem 1rem;border-radius:0;background:var(--surface2);">
+            <span class="panel-title" id="detailTitle">Détail</span>
+            <span id="detailStatus"></span>
+          </div>
+          <div class="timeline" id="detailTimeline"></div>
+          <div class="detail-stats" id="detailStats"></div>
+          <div id="detailDisruptions" style="margin-top:1rem;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer id="credits"></footer>
+
+  <script>
+    const SEARCH_PARAMS = {
+      from: {{ q_from | tojson }},
+      to: {{ q_to | tojson }},
+      from_id: "{{ request.args.get('from_id', '') }}",
+      to_id: "{{ request.args.get('to_id', '') }}",
+      date: "{{ date }}",
+      mode: "{{ request.args.get('mode', 'depart') }}",
+      accessible: "{{ request.args.get('accessible', '0') }}"
+    };
+  </script>
+
+  <script>
+    // THEME
+    const html = document.documentElement;
+    const themeBtn = document.getElementById('themeBtn');
+    const sncfLogo = document.getElementById('sncfLogo');
+    let isDark = localStorage.getItem('theme') !== 'light';
+    function applyTheme() {
+      html.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      themeBtn.textContent = isDark ? '☀️ Thème clair' : '🌙 Thème sombre';
+      sncfLogo.src = isDark ? '/static/sncf-logo-dark.png' : '/static/sncf-logo.png';
+    }
+    applyTheme();
+    themeBtn.addEventListener('click', () => { isDark = !isDark; localStorage.setItem('theme', isDark ? 'dark' : 'light'); applyTheme(); });
+
+    // CREDITS
+    document.getElementById('credits').textContent = "\u00a9 2026 TrainWise \u00b7 Maxime MATHIEU / Dat-Sam NGUYEN / Fran\u00e7ois LOZACH \u00b7 EFREI Paris";
+
+    // LINE COLORS
+    const LC = {"A":"#e2001a","B":"#4e81bd","C":"#f5c300","D":"#008b5e","E":"#c3559f","1":"#f5c300","2":"#003da5","3":"#837902","4":"#cf009e","5":"#ff7e2e","6":"#6eca97","7":"#fa9ab5","8":"#e19bdf","9":"#cdc900","10":"#e3b32a","11":"#8d5e2a","12":"#007852","13":"#6ec4e8","14":"#62259d","TGV":"#e2001a","INOUI":"#e2001a","OUIGO":"#e2006a","TER":"#0d7c3d","INTERCITES":"#1e4598","EUROSTAR":"#052b5a","H":"#7b6b97","J":"#c9a850","K":"#8a5c1e","L":"#7b3f98","N":"#004e97","P":"#f08220","R":"#de5585","U":"#b0459a"};
+    const RER = new Set(["A","B","C","D","E"]);
+    const METRO = new Set(["1","2","3","4","5","6","7","8","9","10","11","12","13","14"]);
+
+    function getColor(l) {
+      if (!l) return "#444466";
+      const u = l.trim().toUpperCase();
+      if (LC[u]) return LC[u];
+      for (const [k,v] of Object.entries(LC)) { if (u.includes(k)) return v; }
+      return "#444466";
+    }
+    function getLetter(l) {
+      if (!l) return "?";
+      const u = l.trim().toUpperCase();
+      if (u.includes("INOUI")) return "TGV";
+      if (u.includes("OUIGO")) return "OUI";
+      if (u.includes("INTERCIT")) return "IC";
+      if (u.includes("EUROSTAR")) return "ES";
+      if (u.includes("TER")) return "TER";
+      return l.trim().slice(0,3);
+    }
+    function renderLineBadge(line, network, direction) {
+      const color = getColor(line);
+      const letter = getLetter(line);
+      const u = (line||"").trim().toUpperCase();
+      let typeLabel = network ? network.slice(0,6) : "";
+      let typeStyle = "background:rgba(255,255,255,0.15);color:white;";
+      if (RER.has(u)) { typeLabel = "RER"; typeStyle = "background:white;color:#1a1a2e;"; }
+      else if (METRO.has(u)) { typeLabel = "M"; typeStyle = "background:white;color:#1a1a2e;"; }
+      const dir = direction ? `<span class="tl-dir">dir. ${direction.slice(0,30)}</span>` : "";
+      return `<span class="line-badge"><span class="line-type" style="${typeStyle}">${typeLabel}</span><span class="line-pill" style="background:${color};">${letter}</span>${dir}</span>`;
+    }
+
+    // DETAIL
+    let selectedIdx = null;
+    let allDisruptions = [];
+
+    function selectJourney(card) {
+      document.querySelectorAll('.journey-card.selected').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      const j = JSON.parse(card.dataset.journey);
+      selectedIdx = parseInt(card.dataset.idx);
+      renderDetail(j);
+    }
+
+    function renderDetail(j) {
+      document.getElementById('detailEmpty').style.display = 'none';
+      document.getElementById('detailContent').style.display = 'block';
+      document.getElementById('detailTitle').textContent = `${j.departure.slice(9,11)}:${j.departure.slice(11,13)} \u2192 ${j.arrival.slice(9,11)}:${j.arrival.slice(11,13)}`;
+      const statusEl = document.getElementById('detailStatus');
+      statusEl.innerHTML = j.status === 'NO_SERVICE'
+        ? '<span class="badge badge-warn">\u26a0\ufe0f Perturb\u00e9</span>'
+        : '<span class="badge badge-ok">\ud83d\udfe2 Temps r\u00e9el</span>';
+
+      const tl = document.getElementById('detailTimeline');
+      tl.innerHTML = '';
+      for (const s of j.sections) {
+        if (s.type === 'public_transport') {
+          tl.innerHTML += `<div class="tl-step"><div class="tl-dot"></div><div class="tl-time">${s.dep.slice(9,11)}:${s.dep.slice(11,13)}</div><div class="tl-name">${s.from_name}</div>${renderLineBadge(s.line, s.network, s.direction)}</div><div class="tl-step"><div class="tl-dot"></div><div class="tl-time">${s.arr.slice(9,11)}:${s.arr.slice(11,13)}</div><div class="tl-name">${s.to_name}</div></div>`;
+        } else if (s.type === 'transfer' || s.type === 'waiting') {
+          tl.innerHTML += `<div class="tl-step"><div class="tl-dot transfer"></div><div class="tl-walk">${s.type==='transfer'?'\ud83d\udd04 Correspondance':'\u23f1 Attente'} \u2014 ${s.duration_min} min</div></div>`;
+        } else if (s.type === 'street_network' || s.type === 'crow_fly') {
+          tl.innerHTML += `<div class="tl-step"><div class="tl-dot walk"></div><div class="tl-walk">\ud83d\udeb6 Marche \u2014 ${s.duration_min} min</div></div>`;
+        }
+      }
+
+      const h = Math.floor(j.duration_min/60), m = j.duration_min%60;
+      document.getElementById('detailStats').innerHTML = `
+        <div class="dstat"><div class="dstat-val">${h}h${String(m).padStart(2,'0')}</div><div class="dstat-label">Dur\u00e9e</div></div>
+        <div class="dstat"><div class="dstat-val">${j.transfers}</div><div class="dstat-label">Corresp.</div></div>
+        <div class="dstat"><div class="dstat-val" style="color:#4ecda4">${j.co2_value} kg</div><div class="dstat-label">CO\u2082 ${j.co2_source}</div></div>
+        <div class="dstat"><div class="dstat-val">${j.dist_km} km</div><div class="dstat-label">Distance</div></div>`;
+
+      renderRelatedDisruptions(j);
+    }
+
+    function renderRelatedDisruptions(j) {
+      const el = document.getElementById('detailDisruptions');
+      if (!allDisruptions.length) { el.innerHTML = ''; return; }
+      const lines = j.sections.filter(s=>s.type==='public_transport').map(s=>(s.line||'').toUpperCase());
+      const related = allDisruptions.filter(d => {
+        const msg = (d.title+' '+d.message).toUpperCase();
+        return lines.some(l => l && msg.includes(l));
+      });
+      if (!related.length) {
+        el.innerHTML = '<div style="font-size:0.75rem;color:var(--text2);margin-top:0.5rem;">\u2705 Aucune perturbation sur ce trajet</div>';
+        return;
+      }
+      el.innerHTML = '<div style="font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);margin-bottom:0.5rem;">\u26a0\ufe0f Perturbations li\u00e9es</div>' +
+        related.map(d => `<div class="dis-detail-item"><div class="dis-detail-title">${d.title}</div><div class="dis-detail-msg">${(d.message||'').slice(0,200)}</div></div>`).join('');
+    }
+
+    // DISRUPTIONS SUMMARY
+    let disCountdown = 180;
+
+    async function loadDisruptions() {
+      try {
+        const r = await fetch('/api/disruptions');
+        const data = await r.json();
+        allDisruptions = data.disruptions || [];
+        const blocking = allDisruptions.filter(d=>d.severity==='blocking').length;
+        const delays = allDisruptions.filter(d=>d.severity==='delays').length;
+        const info = allDisruptions.filter(d=>d.severity==='info').length;
+        document.getElementById('disSummary').innerHTML = `
+          <div class="dis-summary-row">\ud83d\udd34 <strong>${blocking}</strong> bloquante${blocking>1?'s':''}</div>
+          <div class="dis-summary-row">\ud83d\udfe1 <strong>${delays}</strong> retard${delays>1?'s':''}</div>
+          <div class="dis-summary-row">\u2139\ufe0f <strong>${info}</strong> information${info>1?'s':''}</div>`;
+        if (selectedIdx !== null) {
+          const cards = document.querySelectorAll('.journey-card');
+          if (cards[selectedIdx]) renderRelatedDisruptions(JSON.parse(cards[selectedIdx].dataset.journey));
+        }
+      } catch(e) {
+        document.getElementById('disSummary').innerHTML = '<span style="color:var(--text2);font-size:0.78rem;">Erreur</span>';
+      }
+      disCountdown = 180;
+    }
+
+    // REFRESH TRAJETS
+    let journeyCountdown = 300;
+
+    async function refreshJourneys() {
+      try {
+        const params = new URLSearchParams({
+          from: SEARCH_PARAMS.from, to: SEARCH_PARAMS.to,
+          from_id: SEARCH_PARAMS.from_id, to_id: SEARCH_PARAMS.to_id,
+          date: SEARCH_PARAMS.date, mode: SEARCH_PARAMS.mode,
+          accessible: SEARCH_PARAMS.accessible
+        });
+        const r = await fetch(`/api/journeys?${params}`);
+        const data = await r.json();
+        if (data.journeys) renderJourneys(data.journeys);
+      } catch(e) { console.error('Refresh error', e); }
+      journeyCountdown = 300;
+    }
+
+    function renderJourneys(journeys) {
+      document.getElementById('journeysList').innerHTML = buildCards(journeys);
+    }
+
+    function updateCountdowns() {
+      // Perturbations
+      disCountdown--;
+      if (disCountdown <= 0) loadDisruptions();
+
+      // Trajets
+      journeyCountdown--;
+      const m = Math.floor(journeyCountdown/60), s = journeyCountdown%60;
+      document.getElementById('refreshCountdown').textContent = `Actualisation dans ${m}:${String(s).padStart(2,'0')}`;
+      document.getElementById('progressBar').style.width = (journeyCountdown/300*100)+'%';
+      if (journeyCountdown <= 0) refreshJourneys();
+    }
+
+    // INIT
+    loadDisruptions();
+    setInterval(updateCountdowns, 1000);
+  </script>
+</body>
+</html>
